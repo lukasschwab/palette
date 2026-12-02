@@ -1,0 +1,32 @@
+package palette_test
+
+import (
+	"html/template"
+	"strings"
+	"testing"
+
+	"github.com/lukasschwab/go-palette"
+)
+
+func TestPaletteTemplate(t *testing.T) {
+	page := template.Must(template.New("page").Parse(`<main>{{template "palette" .Commands}}</main>`))
+	template.Must(palette.ParseInto(page))
+	data := struct{ Commands []palette.Command }{Commands: []palette.Command{
+		{Label: `<b>Waxy & Co.</b>`, Href: `/items?feed=7&show_all=true`, Keywords: `rss "web"`},
+		{Label: "Blocked URL", Href: "javascript:void(0)"},
+	}}
+	var out strings.Builder
+	if err := page.Execute(&out, data); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	for _, want := range []string{
+		`<main>`, `<dialog id="go-palette"`, `<style>`, `<script>`, `dialog.showModal()`,
+		`href="/items?feed=7&amp;show_all=true"`, `data-keywords="rss &#34;web&#34;"`,
+		`&lt;b&gt;Waxy &amp; Co.&lt;/b&gt;`, `href="#ZgotmplZ"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+}
