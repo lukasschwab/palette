@@ -7,7 +7,7 @@ A minimal Cmd/Ctrl+K menu for Go `html/template` apps. One subtemplate renders a
 With GitHub credentials available to Git, install the private module:
 
 ```sh
-GOPRIVATE=github.com/lukasschwab/go-palette go get github.com/lukasschwab/go-palette@v0.1.0
+GOPRIVATE=github.com/lukasschwab/go-palette go get github.com/lukasschwab/go-palette@v0.2.0
 ```
 
 Add the named template to the same set as your page, before executing it:
@@ -18,7 +18,7 @@ import palette "github.com/lukasschwab/go-palette"
 // In template setup (tmpl is your *html/template.Template):
 template.Must(palette.ParseInto(tmpl))
 
-// Set this field on your page data:
+// Pass commands as PaletteCommands on your page data:
 commands := []palette.Command{
     {Label: "Unread items", Href: "/items", Keywords: "inbox new"},
     {Label: "Manage feeds", Href: "/feeds", Keywords: "rss subscriptions"},
@@ -29,7 +29,19 @@ commands := []palette.Command{
 {{template "palette" .PaletteCommands}}
 ```
 
-Render once in the page body, outside forms and htmx swap targets. Commands are links; build the list from data your page already has (e.g. Reader's feeds). Search runs locally; there are no mutation actions or async providers. Keep ordinary navigation available without JS. This release requires a Content Security Policy that permits its inline script and style.
+Render once in the page body, outside forms and htmx swap targets. Commands are links; build the list from data your page already has (e.g. Reader's feeds). By default, search runs entirely locally. Keep ordinary navigation available without JS. The palette requires a Content Security Policy that permits its inline script and style.
+
+## Live search (optional)
+
+Pass `palette.Options{Commands: commands, SearchURL: "/palette/search"}` as `.Palette`, and render `{{template "palette/search" .Palette}}` instead. An empty `SearchURL` disables live search.
+
+The same-origin endpoint receives `GET /palette/search?q=monet`. Return a JSON array of `palette.Result` values in display order, or `[]` for no matches:
+
+```json
+[{"label":"Claude Monet","href":"/artists/42"}]
+```
+
+Keep authorization and ranking in your app. Results are plain text and must link to same-origin HTTP(S) URLs. Relative endpoint and result URLs resolve against the page, not the search endpoint. The palette filters local commands immediately, then adds up to ten remote matches after a 250 ms debounce for queries of two or more characters. It cancels outdated requests and leaves local commands usable if the endpoint fails.
 
 ## Style it (optional)
 
@@ -43,5 +55,7 @@ Use ordinary app CSS. The component's selectors have zero specificity, so overri
 ## Demo
 
 Open `docs/index.html` directly. Run `go generate ./...` to rebuild it from the Go package and `go test ./...` to test the template. The demo has six separate Reader-style HTML pages and an optional app CSS override. Open the palette, search for `musee`, and press Enter to visit the feed page; then use the palette there to return to Unread items. All links are relative, so the demo also works under a GitHub Pages project path.
+
+To try live search, run `go run ./cmd/demo -listen 127.0.0.1:8044`, open the demo at that address, and search for `archive` or `atlas`. The static demo does not need a backend.
 
 To publish later, choose **Settings → Pages → Deploy from a branch → `main` → `/docs`**, if your GitHub plan supports Pages for private repositories. Pages can be public even when the source repo is private. Publishing is not enabled.

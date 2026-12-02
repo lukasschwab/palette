@@ -29,6 +29,7 @@
   :where([data-go-palette] input) { flex: 1; min-width: 0; }
   :where([data-go-palette] [role="listbox"]) { max-height: min(20rem, 48dvh); overflow: auto; }
   :where([data-go-palette] [role="option"]) { cursor: pointer; padding: .2em .25em; overflow-wrap: anywhere; }
+  :where([data-go-palette] [data-result-heading]) { font-weight: bold; margin: .5em .25em .15em; }
   :where([data-go-palette] [aria-selected="true"]) { background: Highlight; color: HighlightText; }
   :where([data-go-palette] [role="status"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
@@ -40,7 +41,7 @@
     <button type="button">Close</button>
   </div>
   <div id="go-palette-results" role="listbox" aria-label="Commands"></div>
-  <p data-empty hidden>No matching commands.</p>
+  <p data-message hidden></p>
   <span role="status"></span>
   <template>
     <a href="index.html" data-keywords="home inbox new">Unread items</a><a href="all.html" data-keywords="archive read">All items</a><a href="feeds.html" data-keywords="subscriptions rss">Manage feeds</a><a href="public-domain.html" data-keywords="art history illustrations">Open feed: Public Domain Review</a><a href="orsay.html" data-keywords="museum art painting">Open feed: Musée d’Orsay</a>
@@ -55,8 +56,20 @@
   const input = dialog.querySelector('input');
   const close = dialog.querySelector('button');
   const list = dialog.querySelector('[role=listbox]');
-  const empty = dialog.querySelector('[data-empty]');
+  const message = dialog.querySelector('[data-message]');
   const status = dialog.querySelector('[role=status]');
+
+  function sameOriginURL(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    try {
+      const url = new URL(value, document.baseURI);
+      if (url.origin === location.origin && ['http:', 'https:'].includes(url.protocol)
+          && !url.username && !url.password) return url;
+    } catch {}
+    return null;
+  }
+  const endpoint = sameOriginURL(dialog.dataset.searchUrl);
+  if (endpoint) input.placeholder = 'Search commands and content…';
   const normalize = (text) => text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const commands = Array.from(dialog.querySelector('template').content.querySelectorAll('a'), (link) => {
     const label = link.textContent.trim();
@@ -65,42 +78,122 @@
     return { label, href, name, terms: `${name} ${normalize(link.dataset.keywords)}` };
   }).filter(({ label, href }) => label && href && href !== '#ZgotmplZ');
 
-  let matches = [], active = -1;
+  let matches = [], rows = [], active = -1, pending;
   function select(index, scroll = false) {
-    if (active >= 0) list.children[active]?.setAttribute('aria-selected', 'false');
+    if (active >= 0) rows[active]?.setAttribute('aria-selected', 'false');
     active = index;
     if (index < 0) {
       input.removeAttribute('aria-activedescendant');
       return;
     }
-    const row = list.children[index];
+    const row = rows[index];
     row.setAttribute('aria-selected', 'true');
     input.setAttribute('aria-activedescendant', row.id);
     if (scroll) row.scrollIntoView({ block: 'nearest' });
   }
 
-  function render() {
-    const query = normalize(input.value);
-    const words = query.split(/\s+/);
-    matches = query ? commands
-      .filter(({ terms }) => words.every((word) => terms.includes(word)))
-      .map((command) => ({ command, score: command.name === query ? 0 : command.name.startsWith(query) ? 1 : command.name.includes(query) ? 2 : 3 }))
-      .sort((a, b) => a.score - b.score)
-      .map(({ command }) => command) : commands;
-    list.replaceChildren(...matches.map(({ label }, index) => {
+  function appendResults(items, remote = false) {
+    const group = remote ? document.createElement('div') : list;
+    if (remote) {
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', 'Search results');
+      const heading = document.createElement('div');
+      heading.setAttribute('data-result-heading', '');
+      heading.setAttribute('aria-hidden', 'true');
+      heading.textContent = 'Search results';
+      group.append(heading);
+    }
+    for (const item of items) {
+      const index = matches.length;
       const row = document.createElement('div');
       row.id = `${list.id}-${index}`;
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', 'false');
       row.dataset.index = index;
-      row.textContent = label;
-      return row;
-    }));
+      row.textContent = item.label;
+      group.append(row);
+      matches.push(item);
+      rows.push(row);
+    }
+    if (remote) list.append(group);
+  }
+
+  function report(text, announcement = text) {
+    message.hidden = !text;
+    message.textContent = text;
+    status.textContent = announcement;
+  }
+
+  function cancelSearch() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pending.controller.abort();
+    pending = undefined;
+  }
+
+  function scheduleSearch(query) {
+    const request = { controller: new AbortController() };
+    pending = request;
+    request.timer = setTimeout(async () => {
+      const url = new URL(endpoint);
+      url.searchParams.set('q', query);
+      try {
+        const response = await fetch(url, {
+          headers: { Accept: 'application/json' },
+          mode: 'same-origin',
+          signal: request.controller.signal,
+        });
+        if (!response.ok) throw new Error('Search failed');
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid search results');
+        if (pending !== request || !dialog.open) return;
+        const items = [];
+        for (const result of data) {
+          const href = sameOriginURL(result?.href);
+          const label = typeof result?.label === 'string' ? result.label.trim() : '';
+          if (href && label) items.push({ label, href: href.href });
+          if (items.length === 10) break;
+        }
+        if (items.length) {
+          appendResults(items, true);
+          if (active < 0) select(0);
+          report('', `${items.length} search results found.`);
+        } else {
+          report('No search results.');
+        }
+      } catch {
+        if (pending === request && dialog.open) report('Search is unavailable. Local commands still work.');
+      } finally {
+        if (pending === request) pending = undefined;
+      }
+    }, 250);
+  }
+
+  function render(isComposing = false) {
+    cancelSearch();
+    const raw = input.value.trim();
+    const query = normalize(raw);
+    const words = query.split(/\s+/);
+    const local = query ? commands
+      .filter(({ terms }) => words.every((word) => terms.includes(word)))
+      .map((command) => ({ command, score: command.name === query ? 0 : command.name.startsWith(query) ? 1 : command.name.includes(query) ? 2 : 3 }))
+      .sort((a, b) => a.score - b.score)
+      .map(({ command }) => command) : commands;
+    list.replaceChildren();
+    matches = [];
+    rows = [];
+    appendResults(local);
     active = -1;
     select(matches.length ? 0 : -1);
     list.scrollTop = 0;
-    empty.hidden = matches.length > 0;
-    status.textContent = matches.length ? `${matches.length} commands found.` : empty.textContent;
+    if (endpoint && !isComposing && [...raw].length >= 2) {
+      report('Searching…');
+      scheduleSearch(raw);
+    } else if (matches.length) {
+      report('', `${matches.length} commands found.`);
+    } else {
+      report('No matching commands.');
+    }
   }
 
   function open() {
@@ -118,7 +211,8 @@
     window.location.assign(command.href);
   }
 
-  input.addEventListener('input', render);
+  input.addEventListener('input', (event) => render(event.isComposing));
+  input.addEventListener('compositionend', () => render());
   input.addEventListener('keydown', (event) => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Enter') {
@@ -141,6 +235,7 @@
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
+    cancelSearch();
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
   });
@@ -156,7 +251,7 @@
 })();
 </script>
 
-    <label><input type="checkbox" id="restyled" autocomplete="off"> Try an app CSS override</label>
+<label><input type="checkbox" id="restyled" autocomplete="off"> Try an app CSS override</label>
     <nav aria-label="Reader">
       <ul>
         <li><a href="index.html">Unread items</a></li>

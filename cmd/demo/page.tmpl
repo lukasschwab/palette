@@ -18,7 +18,12 @@
   <header>
     <p><strong>Sample Reader</strong> · Go Palette demo</p>
     <p>Open <strong>Commands</strong> or press <kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> to jump to another page. Try <kbd>rss</kbd> for Manage feeds or <kbd>musee</kbd> for Musée d’Orsay. Use ↑ and ↓ to select, Enter to follow the link, and Esc to close.</p>
-{{template "palette" .Commands}}
+{{if .Palette.SearchURL -}}
+    <p>Live search: try <kbd>archive</kbd> for both a local command and a matching sample story, or <kbd>atlas</kbd> for a story that isn’t in the local commands.</p>
+{{template "palette/search" .Palette}}
+{{else -}}
+{{template "palette" .Palette.Commands}}
+{{end -}}
     <label><input type="checkbox" id="restyled" autocomplete="off"> Try an app CSS override</label>
     <nav aria-label="Reader">
       <ul>

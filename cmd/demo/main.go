@@ -4,10 +4,15 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"encoding/json"
+	"flag"
 	"html/template"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	palette "github.com/lukasschwab/go-palette"
 )
@@ -56,27 +61,78 @@ var destinations = []destination{
 }
 
 func main() {
+	listen := flag.String("listen", "", "serve the live-search example at this address instead of generating static files")
+	flag.Parse()
 	t := template.Must(template.New("demo").Parse(page))
 	template.Must(palette.ParseInto(t))
+	if *listen != "" {
+		server := &http.Server{Addr: *listen, Handler: liveDemo(t), ReadHeaderTimeout: 5 * time.Second}
+		log.Fatal(server.ListenAndServe())
+	}
 	for _, current := range destinations {
-		data := struct {
-			destination
-			Navigation, Feeds []destination
-			Commands          []palette.Command
-		}{destination: current, Navigation: destinations[:3], Feeds: destinations[3:]}
-		for _, target := range destinations {
-			if target.File != current.File {
-				command := target.Command
-				command.Href = target.File
-				data.Commands = append(data.Commands, command)
-			}
-		}
-		var out bytes.Buffer
-		if err := t.Execute(&out, data); err != nil {
+		out, err := render(t, current, "")
+		if err != nil {
 			log.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join("docs", current.File), out.Bytes(), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join("docs", current.File), out, 0o644); err != nil {
 			log.Fatal(err)
 		}
 	}
+}
+
+func render(t *template.Template, current destination, searchURL string) ([]byte, error) {
+	data := struct {
+		destination
+		Navigation, Feeds []destination
+		Palette           palette.Options
+	}{destination: current, Navigation: destinations[:3], Feeds: destinations[3:], Palette: palette.Options{SearchURL: searchURL}}
+	for _, target := range destinations {
+		if target.File != current.File {
+			command := target.Command
+			command.Href = target.File
+			data.Palette.Commands = append(data.Palette.Commands, command)
+		}
+	}
+	var out bytes.Buffer
+	err := t.Execute(&out, data)
+	return out.Bytes(), err
+}
+
+func liveDemo(t *template.Template) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /search", search)
+	for _, current := range destinations {
+		serve := func(w http.ResponseWriter, r *http.Request) {
+			out, err := render(t, current, "search")
+			if err != nil {
+				log.Print(err)
+				http.Error(w, "Could not render the page", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write(out)
+		}
+		mux.HandleFunc("GET /"+current.File, serve)
+		if current.File == "index.html" {
+			mux.HandleFunc("GET /{$}", serve)
+		}
+	}
+	return mux
+}
+
+func search(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("q")))
+	results := []palette.Result{}
+	if len([]rune(q)) >= 2 {
+		// Index the sample feed pages, not the aggregate views that repeat their stories.
+		for _, feed := range destinations[3:] {
+			for _, story := range feed.Stories {
+				if strings.Contains(strings.ToLower(story.Title), q) {
+					results = append(results, palette.Result{Label: story.Title + " — " + feed.Title, Href: feed.File})
+				}
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(results)
 }

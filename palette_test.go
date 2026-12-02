@@ -20,12 +20,33 @@ func TestPaletteTemplate(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := out.String()
+	if strings.Contains(html, `data-search-url=`) {
+		t.Error("local template unexpectedly configured a search endpoint")
+	}
 	for _, want := range []string{
 		`<main>`, `<dialog id="go-palette"`, `<style>`, `<script>`, `dialog.showModal()`,
 		`href="/items?feed=7&amp;show_all=true"`, `data-keywords="rss &#34;web&#34;"`,
 		`&lt;b&gt;Waxy &amp; Co.&lt;/b&gt;`, `href="#ZgotmplZ"`,
 	} {
 		if !strings.Contains(html, want) {
+			t.Errorf("rendered page missing %q", want)
+		}
+	}
+}
+
+func TestSearchTemplate(t *testing.T) {
+	page := template.Must(template.New("page").Parse(`{{template "palette/search" .}}`))
+	template.Must(palette.ParseInto(page))
+	var out strings.Builder
+	err := page.Execute(&out, palette.Options{
+		Commands:  []palette.Command{{Label: "Unread", Href: "/items"}},
+		SearchURL: `/search?type=article&order=new`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-search-url="/search?type=article&amp;order=new"`, `href="/items"`} {
+		if !strings.Contains(out.String(), want) {
 			t.Errorf("rendered page missing %q", want)
 		}
 	}
