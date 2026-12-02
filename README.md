@@ -42,6 +42,6 @@ Use ordinary app CSS. The component's selectors have zero specificity, so overri
 
 ## Demo
 
-Open `docs/index.html` directly. Run `go generate ./...` to rebuild it from the Go package and `go test ./...` to test the template. The demo includes sample Reader links and an optional app CSS override.
+Open `docs/index.html` directly. Run `go generate ./...` to rebuild it from the Go package and `go test ./...` to test the template. The demo has six separate Reader-style HTML pages and an optional app CSS override. Open the palette, search for `musee`, and press Enter to visit the feed page; then use the palette there to return to Unread items. All links are relative, so the demo also works under a GitHub Pages project path.
 
 To publish later, choose **Settings → Pages → Deploy from a branch → `main` → `/docs`**, if your GitHub plan supports Pages for private repositories. Pages can be public even when the source repo is private. Publishing is not enabled.
