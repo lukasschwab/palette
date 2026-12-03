@@ -8,7 +8,12 @@
   <style>
     body { max-width: 42rem; margin: 3rem auto; padding-inline: 1rem; }
     nav ul { display: flex; flex-wrap: wrap; gap: .35em 1em; list-style: none; padding: 0; }
-    section { min-height: 60vh; }
+    section { display: flex; flex-direction: column; min-height: 60vh; }
+    section p { margin-block: 0; }
+    [data-art] {
+      display: block; flex: 1 0 0px; width: 100%; min-height: 12rem;
+      margin-top: 1.25rem; border-radius: 12px;
+    }
     body:has(#restyled:checked) [data-go-palette] {
       color-scheme: dark; box-sizing: border-box; width: min(36rem, calc(100% - 2rem));
       padding: 0; overflow: hidden; background: #111827; color: #f9fafb;
@@ -67,19 +72,26 @@
     <section id="introduction">
       <h2>Introduction</h2>
       <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <canvas data-art aria-hidden="true" style="background: #eeedf8; color: #7d71aa;"></canvas>
     </section>
     <section id="praesent">
       <h2>Praesent</h2>
       <p>Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Donec ullamcorper nulla non metus auctor fringilla.</p>
+      <canvas data-art aria-hidden="true" style="background: #faede8; color: #a05d58;"></canvas>
     </section>
     <section id="vivamus">
       <h2>Vivamus</h2>
       <p>Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Maecenas faucibus mollis interdum.</p>
+      <canvas data-art aria-hidden="true" style="background: #e7f3ee; color: #397c73;"></canvas>
     </section>
     <section id="curabitur">
       <h2>Curabitur</h2>
       <p>Curabitur blandit tempus porttitor. Integer posuere erat a ante venenatis dapibus posuere velit aliquet.</p>
+      <canvas data-art aria-hidden="true" style="background: #f8f1df; color: #99702e;"></canvas>
     </section>
   </main>
+  <script>
+    (()=>{let{sin:m,cos:b,hypot:w,atan2:A}=Math,f=matchMedia("(prefers-reduced-motion: reduce)");for(let t of document.querySelectorAll("[data-art]")){let d=function(e){r=void 0,!f.matches&&(l+=Math.max(0,Math.min((e-s)/1e3,.05)),s=e,p(),r=requestAnimationFrame(d))};var q=d;let n=t.getContext("2d");if(!n)continue;let R=getComputedStyle(t).color,o,i,u=.5,h=.5,l=0,r,s,p=()=>{let e=u*o,k=h*i;n.clearRect(0,0,o,i),n.strokeStyle=R,n.beginPath();for(let a=10;a<i;a+=15)for(let c=10;c<o;c+=15){let g=c-e,v=a-k,y=A(v,g)+m(w(g,v)/27-l*2),M=5*b(y),x=5*m(y);n.moveTo(c-M,a-x),n.lineTo(c+M,a+x)}n.stroke()};new ResizeObserver(()=>{({width:o,height:i}=t.getBoundingClientRect());let e=Math.min(devicePixelRatio,2);t.width=Math.round(o*e),t.height=Math.round(i*e),n.scale(e,e),p()}).observe(t),t.addEventListener("pointermove",e=>{f.matches||e.pointerType==="touch"||(u=e.offsetX/o,h=e.offsetY/i,r===void 0&&(s=performance.now(),r=requestAnimationFrame(d)))}),t.addEventListener("pointerleave",()=>{cancelAnimationFrame(r),r=void 0})}})();
+  </script>
 </body>
 </html>
