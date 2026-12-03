@@ -6,7 +6,10 @@ navigation rather than interactivity.
 
 `palette` renders a standard [`<dialog>`
 element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog)
-with minimal inline CSS and JavaScript.  
+with minimal inline CSS and JavaScript.
+
+Doesn't seem fit for your production use-case? Probably because this is designed
+for extremely basic single-user apps. Hand-writing this README was indulgent.
 
 ## Usage
 
