@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lukasschwab/go-palette"
+	"github.com/lukasschwab/palette"
 )
 
 func TestPaletteTemplate(t *testing.T) {
 	page := template.Must(template.New("page").Parse(`<main>{{template "palette" .Palette}}</main>`))
-	template.Must(palette.ParseInto(page))
+	template.Must(page.Parse(palette.Template))
 	data := struct{ Palette palette.Options }{Palette: palette.Options{Commands: []palette.Command{
 		{Label: `<b>Waxy & Co.</b>`, Href: `/items?feed=7&show_all=true`, Keywords: `rss "web"`},
 		{Label: "Blocked URL", Href: "javascript:void(0)"},
@@ -36,7 +36,7 @@ func TestPaletteTemplate(t *testing.T) {
 
 func TestPaletteTemplateWithSearch(t *testing.T) {
 	page := template.Must(template.New("page").Parse(`{{template "palette" .}}`))
-	template.Must(palette.ParseInto(page))
+	template.Must(page.Parse(palette.Template))
 	var out strings.Builder
 	err := page.Execute(&out, palette.Options{
 		Commands:  []palette.Command{{Label: "Unread", Href: "/items"}},

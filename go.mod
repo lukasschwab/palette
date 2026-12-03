@@ -1,3 +1,3 @@
-module github.com/lukasschwab/go-palette
+module github.com/lukasschwab/palette
 
 go 1.22

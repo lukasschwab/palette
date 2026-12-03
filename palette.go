@@ -1,10 +1,7 @@
 // Package palette provides a command palette for Go HTML templates.
 package palette
 
-import (
-	_ "embed"
-	"html/template"
-)
+import _ "embed"
 
 // Command describes a navigation link. Keywords are optional search aliases.
 // Href may be a relative URL, an absolute HTTP(S) URL, or a fragment.
@@ -29,13 +26,10 @@ type Result struct {
 	Href  string `json:"href"`
 }
 
-//go:generate go run ./cmd/demo
+//go:generate go run ./demo
 
+// Template defines the "palette" template, which takes Options. Parse it into
+// the page's template set before executing the page.
+//
 //go:embed palette.tmpl
-var markup string
-
-// ParseInto adds the "palette" template, which takes Options, to t's template
-// set. Call it before executing any template in the set.
-func ParseInto(t *template.Template) (*template.Template, error) {
-	return t.Parse(markup)
-}
+var Template string
