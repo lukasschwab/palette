@@ -14,7 +14,7 @@ type Command struct {
 	Keywords string
 }
 
-// Options configures the "palette/search" template. An empty SearchURL
+// Options configures the "palette" template. An empty SearchURL
 // disables remote search. A nonempty URL must point to a same-origin endpoint
 // that accepts a GET with a q parameter and returns a JSON array of Results.
 type Options struct {
@@ -34,10 +34,8 @@ type Result struct {
 //go:embed palette.tmpl
 var markup string
 
-// ParseInto adds "palette" (taking []Command) and "palette/search" (taking
-// Options) to t's template set. Call it before executing any template in the set.
+// ParseInto adds the "palette" template, which takes Options, to t's template
+// set. Call it before executing any template in the set.
 func ParseInto(t *template.Template) (*template.Template, error) {
-	return t.Funcs(template.FuncMap{
-		"goPaletteLocal": func(commands []Command) Options { return Options{Commands: commands} },
-	}).Parse(markup)
+	return t.Parse(markup)
 }
