@@ -54,7 +54,7 @@
     <h1>{{.Title}}</h1>
     <p>Open <strong>Commands</strong> or press <kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> to jump to a section. Try <kbd>start</kbd> for Introduction. Use ↑ and ↓ to select, Enter to follow the link, and Esc to close.</p>
 {{template "palette" .Palette}}
-    <label><input type="checkbox" id="restyled" autocomplete="off"> Try a dark mode CSS override (then open Commands)</label>
+    <label><input type="checkbox" id="restyled" autocomplete="off">Dark mode</label>
     <nav aria-label="Sections">
       <ul>
         {{range .Palette.Commands -}}
