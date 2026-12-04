@@ -58,6 +58,7 @@
   <header>
     <h1>Go Command Palette</h1>
     <p>Open <strong>Commands</strong> or press <kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> to jump to a section. Try <kbd>start</kbd> for Introduction. Use ↑ and ↓ to select, Enter to follow the link, and Esc to close.</p>
+    <button type="button" data-go-palette-open aria-haspopup="dialog" aria-controls="go-palette" hidden>Commands</button>
 <style>
   :where([data-go-palette]) {
     width: min(30rem, calc(100% - 4rem));
@@ -73,7 +74,6 @@
   :where([data-go-palette] [aria-selected="true"]) { background: Highlight; color: HighlightText; }
   :where([data-go-palette] [role="status"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
-<button type="button" aria-haspopup="dialog" aria-controls="go-palette" hidden>Commands</button>
 <dialog id="go-palette" data-go-palette aria-labelledby="go-palette-title">
   <h2 id="go-palette-title">Commands</h2>
   <div data-search>
@@ -92,7 +92,7 @@
   const dialog = document.currentScript.previousElementSibling;
   if (typeof dialog.showModal !== 'function') return;
 
-  const opener = dialog.previousElementSibling;
+
   const input = dialog.querySelector('input');
   const close = dialog.querySelector('button');
   const list = dialog.querySelector('[role=listbox]');
@@ -268,10 +268,13 @@
     const row = event.target.closest('[role=option]');
     if (row) run(Number(row.dataset.index));
   });
-  opener.addEventListener('click', () => {
-    opener.focus({ preventScroll: true });
-    open();
-  });
+  for (const opener of document.querySelectorAll('[data-go-palette-open]')) {
+    opener.addEventListener('click', () => {
+      opener.focus({ preventScroll: true });
+      open();
+    });
+    opener.hidden = false;
+  }
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
@@ -287,7 +290,7 @@
     if (dialog.open) dialog.close();
     else open();
   });
-  opener.hidden = false;
+
 })();
 </script>
 

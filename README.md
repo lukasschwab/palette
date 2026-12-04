@@ -24,6 +24,15 @@ example, in [page.tmpl](./demo/page.tmpl):
 </body>
 ```
 
+The palette opens with Cmd/Ctrl+K and renders no visible trigger. If your page
+needs a button, add one before the palette template call:
+
+```html
+<button type="button" data-go-palette-open aria-haspopup="dialog" aria-controls="go-palette" hidden>Commands</button>
+```
+
+The palette reveals the button when its script initializes.
+
 After you parse that template, mix in `palette.Template`:
 
 ```go

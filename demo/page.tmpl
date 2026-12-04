@@ -58,6 +58,7 @@
   <header>
     <h1>{{.Title}}</h1>
     <p>Open <strong>Commands</strong> or press <kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> to jump to a section. Try <kbd>start</kbd> for Introduction. Use ↑ and ↓ to select, Enter to follow the link, and Esc to close.</p>
+    <button type="button" data-go-palette-open aria-haspopup="dialog" aria-controls="go-palette" hidden>Commands</button>
 {{template "palette" .Palette}}
     <label><input type="checkbox" id="restyled" autocomplete="off">Dark mode</label>
     <nav aria-label="Sections">

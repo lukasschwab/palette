@@ -23,6 +23,9 @@ func TestPaletteTemplate(t *testing.T) {
 	if strings.Contains(html, `data-search-url=`) {
 		t.Error("local template unexpectedly configured a search endpoint")
 	}
+	if strings.Count(html, "<button") != 1 || !strings.Contains(html, `<button type="button">Close</button>`) {
+		t.Error("the dialog's Close button should be the only rendered button")
+	}
 	for _, want := range []string{
 		`<main>`, `<dialog id="go-palette"`, `<style>`, `<script>`, `dialog.showModal()`,
 		`href="/items?feed=7&amp;show_all=true"`, `data-keywords="rss &#34;web&#34;"`,
